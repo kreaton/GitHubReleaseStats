@@ -1,0 +1,354 @@
+﻿<Window x:Class="GitHubReleaseStats.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:GitHubReleaseStats"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance local:MainViewModel}"
+        Title="GitHub Release Stats" Height="820" Width="1320" MinHeight="560" MinWidth="900"
+        WindowStartupLocation="CenterScreen" Background="#F6F8FA" FontFamily="Segoe UI" FontSize="13"
+        Icon="Assets/app.ico">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="Accent" Color="#2563EB"/>
+        <SolidColorBrush x:Key="AccentSoft" Color="#DBEAFE"/>
+        <SolidColorBrush x:Key="Border" Color="#D0D7DE"/>
+        <SolidColorBrush x:Key="Muted" Color="#57606A"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+
+        <Style x:Key="StatLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontSize" Value="11"/>
+        </Style>
+        <Style x:Key="StatValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource Accent}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,0,16,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Flat horizontal bar used in grids and the release chart -->
+        <Style x:Key="Bar" TargetType="ProgressBar">
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="1"/>
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" Background="#EEF1F4" CornerRadius="3"/>
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
+                                    Background="{StaticResource Accent}" CornerRadius="3"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#EAEEF2"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="RowBackground" Value="White"/>
+            <Setter Property="AlternatingRowBackground" Value="#FAFBFC"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <Setter Property="CanUserResizeRows" Value="False"/>
+            <Setter Property="RowHeight" Value="26"/>
+            <Setter Property="ColumnHeaderHeight" Value="28"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+                    <Setter Property="Foreground" Value="Black"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RightCell" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4,0"/>
+        </Style>
+        <!-- Right-aligned last column: extra right margin so numbers don't touch the vertical scrollbar -->
+        <Style x:Key="LastRightCell" TargetType="TextBlock" BasedOn="{StaticResource RightCell}">
+            <Setter Property="Margin" Value="4,0,12,0"/>
+        </Style>
+        <Style x:Key="CenterCell" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Query bar -->
+        <DockPanel Grid.Row="0" LastChildFill="False">
+            <TextBlock Text="Account" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBox x:Name="AccountBox" Width="200" VerticalContentAlignment="Center" Height="28"
+                     Text="{Binding Account, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="GitHub user or organization name, e.g. kreaton"/>
+            <TextBlock Text="Token" VerticalAlignment="Center" Margin="16,0,6,0"/>
+            <PasswordBox x:Name="TokenBox" Width="220" Height="28" VerticalContentAlignment="Center"
+                         PasswordChanged="TokenBox_PasswordChanged"
+                         ToolTip="Optional personal access token. Raises the rate limit from 60 to 5,000 requests/hour and includes your private repos. Never saved to disk."/>
+            <Button Content="Use gh / env token" Command="{Binding DetectTokenCommand}"
+                    ToolTip="Read GITHUB_TOKEN / GH_TOKEN, or run `gh auth token`"/>
+            <Button Content="Fetch" Style="{StaticResource PrimaryButton}" Command="{Binding FetchCommand}" IsDefault="True" Margin="16,0,0,0" MinWidth="80"/>
+            <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+            <Button Content="Export CSV…" Command="{Binding ExportCommand}" DockPanel.Dock="Right"/>
+        </DockPanel>
+
+        <!-- Options -->
+        <DockPanel Grid.Row="1" Margin="0,10,0,0" LastChildFill="False">
+            <CheckBox Content="Include forks" IsChecked="{Binding IncludeForks}"
+                      ToolTip="Forks are only queried for releases if this is on when you press Fetch."/>
+            <CheckBox Content="Include pre-releases" IsChecked="{Binding IncludePrereleases}"
+                      ToolTip="Applied when you press Fetch."/>
+            <CheckBox Content="Hide repos without releases" IsChecked="{Binding HideWithoutReleases}"/>
+            <CheckBox Content="Installers only" IsChecked="{Binding InstallersOnly}"
+                      ToolTip="Leave auto-update and metadata files out of all download counts: Velopack/Squirrel RELEASES, releases.*.json and .nupkg packages, electron-updater latest*.yml and .blockmap, checksums and signatures. Those are mostly fetched by existing installs checking for updates, not by new users."/>
+            <TextBox DockPanel.Dock="Right" Width="240" Height="26" VerticalContentAlignment="Center"
+                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Filter by name or description"/>
+            <TextBlock DockPanel.Dock="Right" Text="Filter" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        </DockPanel>
+
+        <!-- Summary cards -->
+        <UniformGrid Grid.Row="2" Rows="1" Margin="0,10,0,10">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource StatLabel}" Text="TOTAL DOWNLOADS"/>
+                    <TextBlock Style="{StaticResource StatValue}" Foreground="{StaticResource Accent}" Text="{Binding TotalDownloads, StringFormat={}{0:N0}}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource StatLabel}" Text="REPOSITORIES"/>
+                    <TextBlock Style="{StaticResource StatValue}" Text="{Binding RepoCount, StringFormat={}{0:N0}}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource StatLabel}" Text="RELEASES"/>
+                    <TextBlock Style="{StaticResource StatValue}" Text="{Binding ReleaseCount, StringFormat={}{0:N0}}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource StatLabel}" Text="ASSETS"/>
+                    <TextBlock Style="{StaticResource StatValue}" Text="{Binding AssetCount, StringFormat={}{0:N0}}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource StatLabel}" Text="MOST DOWNLOADED"/>
+                    <TextBlock Style="{StaticResource StatValue}" Text="{Binding TopRepo}"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Main area -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" MinWidth="380"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="6*" MinWidth="380"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Repositories -->
+            <DataGrid Grid.Column="0" ItemsSource="{Binding ReposView}" SelectedItem="{Binding SelectedRepo}"
+                      MouseDoubleClick="Repos_MouseDoubleClick" ToolTip="Double-click to open on GitHub">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Repository" Width="*" SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Style="{StaticResource CenterCell}" Text="{Binding Name}" FontWeight="SemiBold"
+                                           ToolTip="{Binding Description}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Downloads" Width="150" SortMemberPath="Downloads" SortDirection="Descending">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid Margin="4,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="50"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ProgressBar Style="{StaticResource Bar}" Value="{Binding BarFraction, Mode=OneWay}" Height="6"/>
+                                    <TextBlock Grid.Column="1" Style="{StaticResource RightCell}" Text="{Binding Downloads, StringFormat={}{0:N0}}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Releases" Binding="{Binding ReleaseCount}" Width="64" ElementStyle="{StaticResource RightCell}"/>
+                    <DataGridTextColumn Header="Latest" Binding="{Binding LatestTag}" Width="90" ElementStyle="{StaticResource CenterCell}"/>
+                    <DataGridTextColumn Header="Released" Binding="{Binding LatestDate, StringFormat={}{0:yyyy-MM-dd}}" Width="82" ElementStyle="{StaticResource CenterCell}"/>
+                    <DataGridTextColumn Header="★" Binding="{Binding Stars}" Width="44" ElementStyle="{StaticResource RightCell}"/>
+                    <DataGridTextColumn Header="Flags" Binding="{Binding Flags}" Width="78" ElementStyle="{StaticResource CenterCell}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <!-- Details -->
+            <Grid Grid.Column="2" DataContext="{Binding SelectedRepo}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="3*"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="2*"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.RowSpan="6" Text="Select a repository to see its releases."
+                           Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Visibility="{Binding DataContext.SelectedRepo, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:NullToVisibleConverter.Instance}}"/>
+
+                <!-- Header -->
+                <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,8"
+                        Visibility="{Binding Converter={x:Static local:NotNullToVisibleConverter.Instance}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <Hyperlink NavigateUri="{Binding HtmlUrl}" RequestNavigate="Hyperlink_RequestNavigate">Open on GitHub ↗</Hyperlink>
+                            </TextBlock>
+                            <TextBlock Text="{Binding FullName}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding Description}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <TextBlock Foreground="{StaticResource Muted}" Margin="0,4,0,0">
+                            <Run Text="{Binding Downloads, StringFormat={}{0:N0} downloads, Mode=OneWay}" FontWeight="SemiBold" Foreground="Black"/>
+                            <Run Text="·"/>
+                            <Run Text="{Binding ReleaseCount, StringFormat={}{0} releases, Mode=OneWay}"/>
+                            <Run Text="·"/>
+                            <Run Text="{Binding LatestDownloads, StringFormat=latest {0:N0}, Mode=OneWay}"/>
+                            <Run Text="·"/>
+                            <Run Text="{Binding Stars, StringFormat=★ {0}, Mode=OneWay}"/>
+                            <Run Text="{Binding Language, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Error}" Foreground="#CF222E" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Visibility="{Binding Error, Converter={x:Static local:NotNullToVisibleConverter.Instance}}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Downloads per release chart -->
+                <Border Grid.Row="1" Style="{StaticResource Card}"
+                        Visibility="{Binding Converter={x:Static local:NotNullToVisibleConverter.Instance}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource StatLabel}" Text="DOWNLOADS PER RELEASE" Margin="0,0,0,6"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Releases}" Margin="0,0,12,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,2" ToolTip="{Binding DisplayName}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="120"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="80"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Tag}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <ProgressBar Grid.Column="1" Style="{StaticResource Bar}" Value="{Binding BarFraction, Mode=OneWay}" Height="12"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Downloads, StringFormat={}{0:N0}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <!-- Releases -->
+                <DataGrid Grid.Row="3" ItemsSource="{Binding Releases}"
+                          SelectedItem="{Binding DataContext.SelectedRelease, RelativeSource={RelativeSource AncestorType=Window}}"
+                          Visibility="{Binding Converter={x:Static local:NotNullToVisibleConverter.Instance}}"
+                          MouseDoubleClick="Releases_MouseDoubleClick" ToolTip="Double-click to open the release page">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Release" Binding="{Binding DisplayName}" Width="*" ElementStyle="{StaticResource CenterCell}"/>
+                        <DataGridTextColumn Header="Published" Binding="{Binding PublishedAt, StringFormat={}{0:yyyy-MM-dd}}" Width="86" ElementStyle="{StaticResource CenterCell}"/>
+                        <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="80" ElementStyle="{StaticResource CenterCell}"/>
+                        <DataGridTextColumn Header="Assets" Binding="{Binding AssetCount}" Width="56" ElementStyle="{StaticResource RightCell}"/>
+                        <DataGridTextColumn Header="Downloads" Binding="{Binding Downloads, StringFormat={}{0:N0}}" Width="96" ElementStyle="{StaticResource LastRightCell}" SortMemberPath="Downloads"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Assets of selected release -->
+                <DataGrid Grid.Row="5"
+                          ItemsSource="{Binding DataContext.SelectedRelease.Assets, RelativeSource={RelativeSource AncestorType=Window}}"
+                          Visibility="{Binding Converter={x:Static local:NotNullToVisibleConverter.Instance}}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsUpdateFile}" Value="True">
+                                    <Setter Property="Foreground" Value="#8C959F"/>
+                                    <Setter Property="ToolTip" Value="Auto-update / metadata file: excluded when 'Installers only' is on"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Asset" Binding="{Binding Name}" Width="*" ElementStyle="{StaticResource CenterCell}"/>
+                        <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="84" ElementStyle="{StaticResource CenterCell}"/>
+                        <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="80" ElementStyle="{StaticResource RightCell}" SortMemberPath="Size"/>
+                        <DataGridTextColumn Header="Uploaded" Binding="{Binding CreatedAt, StringFormat={}{0:yyyy-MM-dd}}" Width="86" ElementStyle="{StaticResource CenterCell}"/>
+                        <DataGridTextColumn Header="Downloads" Binding="{Binding Downloads, StringFormat={}{0:N0}}" Width="96" ElementStyle="{StaticResource LastRightCell}" SortMemberPath="Downloads"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Grid>
+
+        <!-- Status bar -->
+        <DockPanel Grid.Row="4" Margin="0,8,0,0">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding RateLimitText}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+            <Border x:Name="UpdateNotice" DockPanel.Dock="Right" Visibility="Collapsed" Margin="12,0"
+                    Background="{StaticResource AccentSoft}" CornerRadius="4" Padding="8,2">
+                <TextBlock VerticalAlignment="Center">
+                    <Run x:Name="UpdateText"/>
+                    <Hyperlink Click="RestartNow_Click">Restart now</Hyperlink>
+                </TextBlock>
+            </Border>
+            <ProgressBar DockPanel.Dock="Right" Width="160" Height="6" Margin="12,0" Maximum="100" Value="{Binding Progress, Mode=OneWay}"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+    </Grid>
+</Window>

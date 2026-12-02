@@ -1,0 +1,77 @@
+# GitHub Release Stats
+
+[![Release](https://img.shields.io/github/v/release/kreaton/GitHubReleaseStats)](https://github.com/kreaton/GitHubReleaseStats/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-lightgrey)
+![.NET 10](https://img.shields.io/badge/.NET-10-lightgrey)
+[![GitHub stars](https://img.shields.io/github/stars/kreaton/GitHubReleaseStats?style=flat&logo=github&color=yellow)](https://github.com/kreaton/GitHubReleaseStats/stargazers)
+
+<img src="images/icon.png" alt="GitHub Release Stats icon" width="96" align="right">
+
+**Download statistics for every release in every repository of a GitHub account, in one window.**
+
+Type a GitHub user or organization name and press **Fetch**. The app lists all of the account's repositories with their total downloads, number of releases and latest release. Select a repository to see a chart of downloads per release, every release, and the download count of each file in a release.
+
+It's built with WPF on .NET 10 and talks directly to the GitHub REST API. Nothing is sent anywhere else.
+
+## Features
+
+| Feature | Detail |
+|---|---|
+| **Whole account at once** | Every repository of a user or organization, fetched in parallel |
+| **Summary** | Total downloads, repositories, releases, assets and the most downloaded repository |
+| **Per repository** | Downloads, releases, latest tag and date, stars, and private / fork / archived flags |
+| **Per release** | Bar chart of downloads per release, plus a sortable release table |
+| **Per asset** | File name, kind, size, upload date and downloads |
+| **Installers only** | Leaves auto-update and metadata files out of every count: Velopack/Squirrel `RELEASES`, `releases.*.json` and `.nupkg`, electron-updater `latest*.yml` and `.blockmap`, checksums and signatures. Those are mostly fetched by existing installs checking for updates, not by new users |
+| **Filters** | Name/description filter, include forks, include pre-releases, hide repositories without releases |
+| **CSV export** | One row per asset |
+| **Private repositories** | Included when the token belongs to the account you look up |
+| **Rate limit** | Remaining GitHub API requests shown in the status bar |
+| **Automatic updates** | Checks for a new version at start, downloads it in the background and installs it when you close the app (or click **Restart now**) |
+
+## Install
+
+Download `GitHubReleaseStats-win-Setup.exe` from the [latest release](https://github.com/kreaton/GitHubReleaseStats/releases/latest) and run it. It installs the .NET 10 Desktop Runtime if it's missing. A portable zip is also attached to each release.
+
+## Token
+
+Without a token GitHub allows 60 API requests an hour, which is enough for a small account. With a token you get 5,000 an hour, and your own private repositories are included.
+
+- Paste a [personal access token](https://github.com/settings/tokens) into the **Token** box, or
+- click **Use gh / env token** to use `GITHUB_TOKEN` / `GH_TOKEN` or the [GitHub CLI](https://cli.github.com/) login (`gh auth token`).
+
+The token is never saved. The account name and checkbox settings are saved to `%APPDATA%\GitHubReleaseStats\settings.json`.
+
+## Command line
+
+```batch
+GitHubReleaseStats.exe <account> [--gh-token] [--fetch]
+```
+
+`--gh-token` loads the token from the environment or GitHub CLI, and `--fetch` starts fetching right away.
+
+## Building and running
+
+Requires Windows 10 or 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). From the repository root:
+
+```batch
+dotnet build GitHubReleaseStats.slnx -c Release
+dotnet run --project GitHubReleaseStats
+```
+
+## Releases
+
+Every push to `main` runs [`BuildRelease.ps1`](GitHubReleaseStats/BuildRelease.ps1) in GitHub Actions. It bumps the patch version from the latest release, packs the app with [Velopack](https://velopack.io/) and publishes a GitHub release. Installed copies pick it up at their next start.
+
+## Inspiration
+
+- [LuqP2/github-release-analytics](https://github.com/LuqP2/github-release-analytics)
+- [RamiAwar/gh-release-stats](https://github.com/RamiAwar/gh-release-stats)
+- [tooomm/github-release-stats](https://github.com/tooomm/github-release-stats)
+
+## License
+
+[MIT](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for third-party components.
+
+GitHub is a trademark of GitHub, Inc. This project is not affiliated with or endorsed by GitHub.
