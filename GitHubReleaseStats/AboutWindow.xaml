@@ -1,0 +1,43 @@
+<Window x:Class="GitHubReleaseStats.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="About GitHub Release Stats"
+        Icon="Assets/app.ico"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="Segoe UI" FontSize="13">
+    <StackPanel Margin="28,24,28,20" MinWidth="340">
+        <StackPanel Orientation="Horizontal">
+            <Image x:Name="AppIcon" Width="64" Height="64" VerticalAlignment="Top"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+            <StackPanel Margin="18,2,0,0" VerticalAlignment="Center">
+                <TextBlock Text="GitHub Release Stats" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock x:Name="VersionText" Margin="0,2,0,0" Foreground="#57606A" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Margin="0,18,0,0" TextWrapping="Wrap" MaxWidth="420" HorizontalAlignment="Left"
+                   Text="Download statistics for every release in every repository of a GitHub user or organization: totals, per-release charts and per-file counts, with an installers-only view and CSV export." />
+
+        <TextBlock Margin="0,14,0,0" FontWeight="SemiBold">
+            <Run Text="© 2026 Per Hejndorf ·" />
+            <Hyperlink NavigateUri="https://github.com/kreaton/GitHubReleaseStats/blob/main/LICENSE" RequestNavigate="OnLink">MIT License</Hyperlink>
+        </TextBlock>
+        <TextBlock Margin="0,2,0,0" Foreground="#57606A">
+            <Run Text="Built with Velopack · data from the GitHub REST API ·" />
+            <Hyperlink NavigateUri="https://github.com/kreaton/GitHubReleaseStats/blob/main/THIRD-PARTY-NOTICES.md" RequestNavigate="OnLink">Third-party notices</Hyperlink>
+        </TextBlock>
+        <TextBlock Margin="0,2,0,0">
+            <Hyperlink x:Name="RepoLink" RequestNavigate="OnLink">
+                <Run x:Name="RepoLinkText" />
+            </Hyperlink>
+        </TextBlock>
+        <TextBlock Margin="0,10,0,0" Foreground="#8C959F" FontSize="11" TextWrapping="Wrap" MaxWidth="420" HorizontalAlignment="Left"
+                   Text="GitHub is a trademark of GitHub, Inc. This app is not affiliated with or endorsed by GitHub." />
+
+        <StackPanel Orientation="Horizontal" Margin="0,20,0,0" HorizontalAlignment="Right">
+            <Button x:Name="UpdateButton" Content="Check for updates" Margin="0,0,8,0" Padding="12,4" Click="OnCheckForUpdates" />
+            <Button Content="OK" IsDefault="True" IsCancel="True" MinWidth="96" Padding="12,4" />
+        </StackPanel>
+    </StackPanel>
+</Window>

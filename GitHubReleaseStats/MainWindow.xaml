@@ -135,6 +135,10 @@
                     ToolTip="Read GITHUB_TOKEN / GH_TOKEN, or run `gh auth token`"/>
             <Button Content="Fetch" Style="{StaticResource PrimaryButton}" Command="{Binding FetchCommand}" IsDefault="True" Margin="16,0,0,0" MinWidth="80"/>
             <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+            <Button DockPanel.Dock="Right" Click="About_Click" ToolTip="About GitHub Release Stats and updates"
+                    AutomationProperties.Name="About GitHub Release Stats" MinWidth="32" Padding="6,4">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE946;" FontSize="14"/>
+            </Button>
             <Button Content="Export CSV…" Command="{Binding ExportCommand}" DockPanel.Dock="Right"/>
         </DockPanel>
 

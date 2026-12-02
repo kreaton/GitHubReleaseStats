@@ -54,6 +54,8 @@ public partial class MainWindow : Window
         UpdateNotice.Visibility = Visibility.Visible;
     }
 
+    private void About_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
+
     private void RestartNow_Click(object sender, RoutedEventArgs e) => BackgroundUpdate.RestartNow();
 
     private void TokenBox_PasswordChanged(object sender, RoutedEventArgs e) => _vm.Token = TokenBox.Password;
