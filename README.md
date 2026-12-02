@@ -14,6 +14,8 @@ Type a GitHub user or organization name and press **Fetch**. The app lists all o
 
 It's built with WPF on .NET 10 and talks directly to the GitHub REST API. Nothing is sent anywhere else.
 
+![GitHub Release Stats showing the public repositories of an account: summary cards, repositories by downloads, a chart of downloads per release, the releases and the files in the selected release](images/screenshot.png)
+
 ## Features
 
 | Feature | Detail |
@@ -24,9 +26,10 @@ It's built with WPF on .NET 10 and talks directly to the GitHub REST API. Nothin
 | **Per release** | Bar chart of downloads per release, plus a sortable release table |
 | **Per asset** | File name, kind, size, upload date and downloads |
 | **Installers only** | Leaves auto-update and metadata files out of every count: Velopack/Squirrel `RELEASES`, `releases.*.json` and `.nupkg`, electron-updater `latest*.yml` and `.blockmap`, checksums and signatures. Those are mostly fetched by existing installs checking for updates, not by new users |
-| **Filters** | Name/description filter, include forks, include pre-releases, hide repositories without releases |
+| **Filters** | Name/description filter, include forks, include private, include pre-releases, hide repositories without releases |
 | **CSV export** | One row per asset |
-| **Private repositories** | Included when the token belongs to the account you look up |
+| **Private repositories** | Included when the token belongs to the account you look up; untick **Include private** to hide them, e.g. for a screenshot |
+| **About** | The ⓘ button shows the version, license and links, and checks for updates |
 | **Rate limit** | Remaining GitHub API requests shown in the status bar |
 | **Automatic updates** | Checks for a new version at start, downloads it in the background and installs it when you close the app (or click **Restart now**) |
 

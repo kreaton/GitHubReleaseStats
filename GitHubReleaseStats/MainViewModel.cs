@@ -84,6 +84,10 @@ public sealed class MainViewModel : ObservableObject
     private bool _includeForks;
     public bool IncludeForks { get => _includeForks; set { if (Set(ref _includeForks, value)) RefreshView(); } }
 
+    private bool _includePrivate = true;
+    /// <summary>Private repos only appear when the token belongs to the account; this hides them from the list and totals.</summary>
+    public bool IncludePrivate { get => _includePrivate; set { if (Set(ref _includePrivate, value)) { RefreshView(); SaveSettings(); } } }
+
     private bool _hideWithoutReleases = true;
     public bool HideWithoutReleases { get => _hideWithoutReleases; set { if (Set(ref _hideWithoutReleases, value)) RefreshView(); } }
 
@@ -147,6 +151,7 @@ public sealed class MainViewModel : ObservableObject
     {
         var r = (RepoStats)o;
         if (!IncludeForks && r.IsFork) return false;
+        if (!IncludePrivate && r.IsPrivate) return false;
         if (HideWithoutReleases && r.ReleaseCount == 0 && r.Error is null) return false;
         if (FilterText.Length > 0 &&
             !r.Name.Contains(FilterText, StringComparison.OrdinalIgnoreCase) &&
@@ -276,7 +281,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     private sealed record Settings(string Account, bool IncludeForks, bool HideWithoutReleases, bool IncludePrereleases,
-        bool InstallersOnly = false);
+        bool InstallersOnly = false, bool IncludePrivate = true);
 
     private void LoadSettings()
     {
@@ -290,6 +295,7 @@ public sealed class MainViewModel : ObservableObject
             _hideWithoutReleases = s.HideWithoutReleases;
             _includePrereleases = s.IncludePrereleases;
             _installersOnly = s.InstallersOnly;
+            _includePrivate = s.IncludePrivate;
         }
         catch { /* ignore corrupt settings */ }
     }
@@ -300,7 +306,7 @@ public sealed class MainViewModel : ObservableObject
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
             File.WriteAllText(SettingsPath, JsonSerializer.Serialize(
-                new Settings(Account.Trim(), IncludeForks, HideWithoutReleases, IncludePrereleases, InstallersOnly)));
+                new Settings(Account.Trim(), IncludeForks, HideWithoutReleases, IncludePrereleases, InstallersOnly, IncludePrivate)));
         }
         catch { /* settings are best-effort; the token is never saved */ }
     }

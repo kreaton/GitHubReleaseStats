@@ -146,6 +146,8 @@
         <DockPanel Grid.Row="1" Margin="0,10,0,0" LastChildFill="False">
             <CheckBox Content="Include forks" IsChecked="{Binding IncludeForks}"
                       ToolTip="Forks are only queried for releases if this is on when you press Fetch."/>
+            <CheckBox Content="Include private" IsChecked="{Binding IncludePrivate}"
+                      ToolTip="Private repositories are only listed when the token belongs to the account. Untick to hide them from the list and totals, e.g. for a screenshot."/>
             <CheckBox Content="Include pre-releases" IsChecked="{Binding IncludePrereleases}"
                       ToolTip="Applied when you press Fetch."/>
             <CheckBox Content="Hide repos without releases" IsChecked="{Binding HideWithoutReleases}"/>
@@ -193,16 +195,16 @@
         <!-- Main area -->
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="5*" MinWidth="380"/>
+                <ColumnDefinition Width="11*" MinWidth="420"/>
                 <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="6*" MinWidth="380"/>
+                <ColumnDefinition Width="10*" MinWidth="400"/>
             </Grid.ColumnDefinitions>
 
             <!-- Repositories -->
             <DataGrid Grid.Column="0" ItemsSource="{Binding ReposView}" SelectedItem="{Binding SelectedRepo}"
                       MouseDoubleClick="Repos_MouseDoubleClick" ToolTip="Double-click to open on GitHub">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Repository" Width="*" SortMemberPath="Name">
+                    <DataGridTemplateColumn Header="Repository" Width="*" MinWidth="150" SortMemberPath="Name">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Style="{StaticResource CenterCell}" Text="{Binding Name}" FontWeight="SemiBold"
@@ -210,12 +212,12 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Downloads" Width="150" SortMemberPath="Downloads" SortDirection="Descending">
+                    <DataGridTemplateColumn Header="Downloads" Width="124" SortMemberPath="Downloads" SortDirection="Descending">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid Margin="4,0">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="50"/>
+                                        <ColumnDefinition Width="44"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <ProgressBar Style="{StaticResource Bar}" Value="{Binding BarFraction, Mode=OneWay}" Height="6"/>
@@ -224,11 +226,11 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Releases" Binding="{Binding ReleaseCount}" Width="64" ElementStyle="{StaticResource RightCell}"/>
-                    <DataGridTextColumn Header="Latest" Binding="{Binding LatestTag}" Width="90" ElementStyle="{StaticResource CenterCell}"/>
-                    <DataGridTextColumn Header="Released" Binding="{Binding LatestDate, StringFormat={}{0:yyyy-MM-dd}}" Width="82" ElementStyle="{StaticResource CenterCell}"/>
-                    <DataGridTextColumn Header="★" Binding="{Binding Stars}" Width="44" ElementStyle="{StaticResource RightCell}"/>
-                    <DataGridTextColumn Header="Flags" Binding="{Binding Flags}" Width="78" ElementStyle="{StaticResource CenterCell}"/>
+                    <DataGridTextColumn Header="Releases" Binding="{Binding ReleaseCount}" Width="58" ElementStyle="{StaticResource RightCell}"/>
+                    <DataGridTextColumn Header="Latest" Binding="{Binding LatestTag}" Width="82" ElementStyle="{StaticResource CenterCell}"/>
+                    <DataGridTextColumn Header="Released" Binding="{Binding LatestDate, StringFormat={}{0:yyyy-MM-dd}}" Width="78" ElementStyle="{StaticResource CenterCell}"/>
+                    <DataGridTextColumn Header="★" Binding="{Binding Stars}" Width="34" ElementStyle="{StaticResource RightCell}"/>
+                    <DataGridTextColumn Header="Flags" Binding="{Binding Flags}" Width="60" ElementStyle="{StaticResource CenterCell}"/>
                 </DataGrid.Columns>
             </DataGrid>
 
