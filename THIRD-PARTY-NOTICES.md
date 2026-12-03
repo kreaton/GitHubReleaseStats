@@ -25,7 +25,8 @@ The app reads public (and, with your token, your private) repository and release
 | Asset(s) | Origin | Licence |
 |---|---|---|
 | `GitHubReleaseStats/Assets/app.ico`, `images/icon.png` | Drawn by the author in code (white "gh" in Segoe UI Semibold on a black rounded square) | MIT (as part of this project) |
+| `GitHubReleaseStats/Assets/bmc-button.png` | Buy Me a Coffee's official yellow button from their brand assets, resized by the author to 256 × 72 px; links to the author's own Buy Me a Coffee page | Buy Me a Coffee brand asset, used as they provide it for creators' links; not covered by this project's MIT License |
 
 ## Trademarks
 
-GitHub is a trademark of GitHub, Inc. Microsoft, Windows, .NET and other Microsoft product names are trademarks of the Microsoft group of companies. All other product names and brands mentioned in this repository are the property of their respective owners. They are used only to identify the services and tools this project works with, and their use does not imply endorsement.
+GitHub is a trademark of GitHub, Inc. Microsoft, Windows, .NET and other Microsoft product names are trademarks of the Microsoft group of companies. All other product names and brands mentioned in this repository are the property of their respective owners. They are used only to identify the services and tools this project works with, and their use does not imply endorsement. Buy Me a Coffee and its cup logo are trademarks of Buy Me a Coffee.
