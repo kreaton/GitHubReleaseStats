@@ -12,6 +12,8 @@
 
 Type a GitHub user or organization name and press **Fetch**. The app lists all of the account's repositories with their total downloads, number of releases and latest release. Select a repository to see a chart of downloads per release, every release, and the download count of each file in a release.
 
+The result is saved per account, so reopening the app or pressing **Fetch** again shows it without any API calls. Press **Refresh** to query GitHub again.
+
 It's built with WPF on .NET 10 and talks directly to the GitHub REST API. Nothing is sent anywhere else.
 
 ![GitHub Release Stats showing the public repositories of an account: summary cards, repositories by downloads, a chart of downloads per release, the releases and the files in the selected release](images/screenshot.png)
@@ -30,7 +32,8 @@ It's built with WPF on .NET 10 and talks directly to the GitHub REST API. Nothin
 | **CSV export** | One row per asset |
 | **Private repositories** | Included when the token belongs to the account you look up; untick **Include private** to hide them, e.g. for a screenshot |
 | **About** | The ⓘ button shows the version, license and links, and checks for updates |
-| **Rate limit** | Remaining GitHub API requests shown in the status bar |
+| **Rate limit** | Remaining GitHub API requests shown in the status bar. Results are cached in `%LocalAppData%\GitHubReleaseStats\cache` until you press **Refresh** |
+| **Delete releases** | Right-click a release to delete it on GitHub (the git tag is kept; needs a token with write access), or to copy the matching `gh release delete` command |
 | **Automatic updates** | Checks for a new version at start, downloads it in the background and installs it when you close the app (or click **Restart now**) |
 
 ## Install
@@ -52,7 +55,7 @@ The token is never saved. The account name and checkbox settings are saved to `%
 GitHubReleaseStats.exe <account> [--gh-token] [--fetch]
 ```
 
-`--gh-token` loads the token from the environment or GitHub CLI, and `--fetch` starts fetching right away.
+`--gh-token` loads the token from the environment or GitHub CLI, and `--fetch` shows the cached result right away, or fetches it if there is none.
 
 ## Building and running
 

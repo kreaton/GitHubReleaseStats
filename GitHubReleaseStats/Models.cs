@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace GitHubReleaseStats;
@@ -38,6 +39,8 @@ public sealed partial class AssetStats
 
 public sealed class ReleaseStats : ObservableObject
 {
+    /// <summary>GitHub's numeric release id, used to delete the release.</summary>
+    public long Id { get; init; }
     public required string Tag { get; init; }
     public string? Name { get; init; }
     public DateTime? PublishedAt { get; init; }
@@ -75,8 +78,23 @@ public sealed class RepoStats : ObservableObject
     public bool IsArchived { get; init; }
     public int Stars { get; init; }
     public DateTime? PushedAt { get; init; }
-    public List<ReleaseStats> Releases { get; set; } = [];
+    /// <summary>Every release GitHub returned, pre-releases included. This is what the cache stores.</summary>
+    public List<ReleaseStats> AllReleases { get; set; } = [];
+
+    /// <summary>The releases shown and counted: <see cref="AllReleases"/> minus pre-releases when they are hidden.</summary>
+    [JsonIgnore]
+    public List<ReleaseStats> Releases { get; private set; } = [];
+
     public string? Error { get; set; }
+
+    /// <summary>Rebuilds <see cref="Releases"/> from <see cref="AllReleases"/> and notifies every derived value.</summary>
+    public void ApplyPrereleaseFilter(bool includePrereleases)
+    {
+        Releases = includePrereleases ? [.. AllReleases] : AllReleases.Where(r => !r.IsPrerelease).ToList();
+        foreach (var name in new[] { nameof(Releases), nameof(ReleaseCount), nameof(AssetCount), nameof(Downloads),
+                     nameof(Latest), nameof(LatestTag), nameof(LatestDate), nameof(LatestDownloads) })
+            OnPropertyChanged(name);
+    }
 
     public int ReleaseCount => Releases.Count;
     public int AssetCount => Releases.Sum(r => r.AssetCount);

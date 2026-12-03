@@ -1,4 +1,4 @@
-﻿<Window x:Class="GitHubReleaseStats.MainWindow"
+<Window x:Class="GitHubReleaseStats.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -133,7 +133,10 @@
                          ToolTip="Optional personal access token. Raises the rate limit from 60 to 5,000 requests/hour and includes your private repos. Never saved to disk."/>
             <Button Content="Use gh / env token" Command="{Binding DetectTokenCommand}"
                     ToolTip="Read GITHUB_TOKEN / GH_TOKEN, or run `gh auth token`"/>
-            <Button Content="Fetch" Style="{StaticResource PrimaryButton}" Command="{Binding FetchCommand}" IsDefault="True" Margin="16,0,0,0" MinWidth="80"/>
+            <Button Content="Fetch" Style="{StaticResource PrimaryButton}" Command="{Binding FetchCommand}" IsDefault="True" Margin="16,0,0,0" MinWidth="80"
+                    ToolTip="Show the saved result for this account. Only queries GitHub when nothing is saved yet."/>
+            <Button Content="Refresh" Command="{Binding RefreshCommand}"
+                    ToolTip="Query GitHub again and replace the saved result. Uses one API call per repository, plus a few."/>
             <Button Content="Cancel" Command="{Binding CancelCommand}"/>
             <Button DockPanel.Dock="Right" Click="About_Click" ToolTip="About GitHub Release Stats and updates"
                     AutomationProperties.Name="About GitHub Release Stats" MinWidth="32" Padding="6,4">
@@ -145,11 +148,10 @@
         <!-- Options -->
         <DockPanel Grid.Row="1" Margin="0,10,0,0" LastChildFill="False">
             <CheckBox Content="Include forks" IsChecked="{Binding IncludeForks}"
-                      ToolTip="Forks are only queried for releases if this is on when you press Fetch."/>
+                      ToolTip="Forks are only queried for releases if this is on when GitHub is queried (Refresh)."/>
             <CheckBox Content="Include private" IsChecked="{Binding IncludePrivate}"
                       ToolTip="Private repositories are only listed when the token belongs to the account. Untick to hide them from the list and totals, e.g. for a screenshot."/>
-            <CheckBox Content="Include pre-releases" IsChecked="{Binding IncludePrereleases}"
-                      ToolTip="Applied when you press Fetch."/>
+            <CheckBox Content="Include pre-releases" IsChecked="{Binding IncludePrereleases}"/>
             <CheckBox Content="Hide repos without releases" IsChecked="{Binding HideWithoutReleases}"/>
             <CheckBox Content="Installers only" IsChecked="{Binding InstallersOnly}"
                       ToolTip="Leave auto-update and metadata files out of all download counts: Velopack/Squirrel RELEASES, releases.*.json and .nupkg packages, electron-updater latest*.yml and .blockmap, checksums and signatures. Those are mostly fetched by existing installs checking for updates, not by new users."/>
@@ -307,7 +309,21 @@
                 <DataGrid Grid.Row="3" ItemsSource="{Binding Releases}"
                           SelectedItem="{Binding DataContext.SelectedRelease, RelativeSource={RelativeSource AncestorType=Window}}"
                           Visibility="{Binding Converter={x:Static local:NotNullToVisibleConverter.Instance}}"
-                          MouseDoubleClick="Releases_MouseDoubleClick" ToolTip="Double-click to open the release page">
+                          MouseDoubleClick="Releases_MouseDoubleClick" PreviewMouseRightButtonDown="Releases_PreviewMouseRightButtonDown"
+                          ToolTip="Double-click to open the release page. Right-click to delete it.">
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Open release page" Click="OpenRelease_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Copy gh delete command" Click="CopyDeleteCommand_Click"
+                                      ToolTip="gh release delete &lt;tag&gt; --repo &lt;owner/repo&gt; --yes (keeps the git tag)"/>
+                            <MenuItem Header="Copy gh delete command (also delete tag)" Click="CopyDeleteCommandWithTag_Click"
+                                      ToolTip="Adds --cleanup-tag, which also deletes the git tag"/>
+                            <Separator/>
+                            <MenuItem Header="Delete release on GitHub…" Click="DeleteRelease_Click"
+                                      ToolTip="Deletes the release and its assets (the git tag is kept). Needs a token with write access."/>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Release" Binding="{Binding DisplayName}" Width="*" ElementStyle="{StaticResource CenterCell}"/>
                         <DataGridTextColumn Header="Published" Binding="{Binding PublishedAt, StringFormat={}{0:yyyy-MM-dd}}" Width="86" ElementStyle="{StaticResource CenterCell}"/>

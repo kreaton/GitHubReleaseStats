@@ -134,6 +134,7 @@ public sealed partial class GitHubClient : IDisposable
             }
             releases.Add(new ReleaseStats
             {
+                Id = el.GetProperty("id").GetInt64(),
                 Tag = el.GetStringOrNull("tag_name") ?? "(untagged)",
                 Name = el.GetStringOrNull("name"),
                 PublishedAt = el.GetDateOrNull("published_at") ?? el.GetDateOrNull("created_at"),
@@ -146,6 +147,12 @@ public sealed partial class GitHubClient : IDisposable
             });
         }
         return releases.OrderByDescending(r => r.PublishedAt).ToList();
+    }
+
+    /// <summary>Deletes a release (not its git tag). Needs a token with write access to the repository.</summary>
+    public async Task DeleteReleaseAsync(string fullName, long releaseId, CancellationToken ct)
+    {
+        using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"repos/{fullName}/releases/{releaseId}"), ct);
     }
 
     private async IAsyncEnumerable<JsonElement> GetPagedAsync(
@@ -170,9 +177,13 @@ public sealed partial class GitHubClient : IDisposable
         return await JsonDocument.ParseAsync(stream, cancellationToken: ct);
     }
 
-    private async Task<HttpResponseMessage> SendAsync(string url, CancellationToken ct)
+    private Task<HttpResponseMessage> SendAsync(string url, CancellationToken ct) =>
+        SendAsync(new HttpRequestMessage(HttpMethod.Get, url), ct);
+
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        var response = await _http.GetAsync(url, ct);
+        using var _ = request;
+        var response = await _http.SendAsync(request, ct);
         UpdateRateLimit(response);
         if (response.IsSuccessStatusCode) return response;
 
@@ -181,6 +192,8 @@ public sealed partial class GitHubClient : IDisposable
         string message = response.StatusCode switch
         {
             HttpStatusCode.NotFound => "Not found (check the account name, or the token lacks access).",
+            HttpStatusCode.Forbidden when request.Method == HttpMethod.Delete =>
+                "GitHub refused the delete (403). The token needs write access to the repository.",
             HttpStatusCode.Unauthorized => "The token was rejected (401). Check that it is valid.",
             HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests when RateLimit?.Remaining == 0 =>
                 $"GitHub API rate limit exhausted. Resets at {RateLimit!.Reset.LocalDateTime:t}. Add a token for 5,000 requests/hour.",

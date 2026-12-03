@@ -52,7 +52,8 @@ public sealed class MainViewModel : ObservableObject
         ReposView.Filter = FilterRepo;
         ReposView.SortDescriptions.Add(new SortDescription(nameof(RepoStats.Downloads), ListSortDirection.Descending));
 
-        FetchCommand = new RelayCommand(_ => FetchAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(Account));
+        FetchCommand = new RelayCommand(_ => LoadOrFetchAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(Account));
+        RefreshCommand = new RelayCommand(_ => FetchAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(Account));
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
         DetectTokenCommand = new RelayCommand(DetectToken, () => !IsBusy);
         ExportCommand = new RelayCommand(() =>
@@ -65,13 +66,19 @@ public sealed class MainViewModel : ObservableObject
 
     public ICollectionView ReposView { get; }
     public IEnumerable<RepoStats> AllRepos => _repos;
+    /// <summary>Shows the cached result for the account if there is one, and only calls GitHub when there is not.</summary>
     public ICommand FetchCommand { get; }
+    /// <summary>Always calls GitHub and replaces the cache.</summary>
+    public ICommand RefreshCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand DetectTokenCommand { get; }
     public ICommand ExportCommand { get; }
 
     /// <summary>Raised when the token is discovered so the view can update its PasswordBox.</summary>
     public event Action<string>? TokenDiscovered;
+
+    /// <summary>Set by the view: asks the user to confirm a delete (message) and returns true to go ahead.</summary>
+    public Func<string, bool>? ConfirmDelete { get; set; }
 
     /// <summary>Set by the view: shows a save dialog and returns the chosen path (or null).</summary>
     public Func<string?>? RequestExportPath { get; set; }
@@ -92,7 +99,17 @@ public sealed class MainViewModel : ObservableObject
     public bool HideWithoutReleases { get => _hideWithoutReleases; set { if (Set(ref _hideWithoutReleases, value)) RefreshView(); } }
 
     private bool _includePrereleases = true;
-    public bool IncludePrereleases { get => _includePrereleases; set => Set(ref _includePrereleases, value); }
+    public bool IncludePrereleases
+    {
+        get => _includePrereleases;
+        set
+        {
+            if (!Set(ref _includePrereleases, value)) return;
+            foreach (var r in _repos) r.ApplyPrereleaseFilter(value);
+            ApplyCountMode();
+            SaveSettings();
+        }
+    }
 
     private bool _installersOnly;
     /// <summary>Leave auto-update and metadata files (RELEASES, releases.*.json, .nupkg, latest.yml, checksums…) out of all totals.</summary>
@@ -183,6 +200,88 @@ public sealed class MainViewModel : ObservableObject
         Status = "Token loaded from environment / GitHub CLI.";
     }
 
+    private CachedFetch? _cache;
+
+    private Task LoadOrFetchAsync()
+    {
+        if (TryLoadCache()) return Task.CompletedTask;
+        return FetchAsync();
+    }
+
+    /// <summary>Shows the cached fetch for the current account, if any. Makes no API calls.</summary>
+    public bool TryLoadCache()
+    {
+        var account = Account.Trim();
+        if (account.Length == 0 || ReleaseCache.Load(account) is not { } cache) return false;
+        SaveSettings();
+
+        _cache = cache;
+        _repos.Clear();
+        SelectedRepo = null;
+        foreach (var r in cache.Repos)
+        {
+            r.ApplyPrereleaseFilter(IncludePrereleases);
+            _repos.Add(r);
+        }
+        ApplyCountMode();
+        SelectedRepo = VisibleRepos.FirstOrDefault();
+        Status = $"Showing cached data for {cache.Account} from {cache.FetchedAt:g}, {_repos.Count(r => r.ReleaseCount > 0)} repositories with releases." +
+                 (IncludeForks && !cache.ForksIncluded ? " Forks were not queried for releases then." : "") +
+                 " Press Refresh to query GitHub again.";
+        return true;
+    }
+
+    /// <summary>The repository a release belongs to.</summary>
+    public RepoStats? RepoOf(ReleaseStats release) => _repos.FirstOrDefault(r => r.AllReleases.Contains(release));
+
+    /// <summary>A gh command that deletes the release; falls back to the REST call for untagged drafts.</summary>
+    public string GhDeleteCommand(ReleaseStats release, bool deleteTag)
+    {
+        var repo = RepoOf(release)?.FullName ?? "OWNER/REPO";
+        return release.Tag == "(untagged)"
+            ? $"gh api -X DELETE repos/{repo}/releases/{release.Id}"
+            : $"gh release delete \"{release.Tag}\" --repo {repo} --yes" + (deleteTag ? " --cleanup-tag" : "");
+    }
+
+    /// <summary>Deletes the release on GitHub (its git tag is kept), then drops it here and from the cache.</summary>
+    public async Task DeleteReleaseAsync(ReleaseStats release)
+    {
+        if (RepoOf(release) is not { } repo) return;
+        if (string.IsNullOrWhiteSpace(Token))
+        {
+            Status = "Deleting a release needs a token with write access. Press \"Use gh / env token\" first.";
+            return;
+        }
+        if (ConfirmDelete?.Invoke(
+                $"Delete the release {release.DisplayName} from {repo.FullName} on GitHub?\n\n" +
+                $"Its {release.AssetCount} asset(s) and {release.AllDownloads:N0} recorded downloads go with it. " +
+                "The git tag is kept. This cannot be undone.") != true)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            using var client = new GitHubClient(Token);
+            await client.DeleteReleaseAsync(repo.FullName, release.Id, CancellationToken.None);
+
+            repo.AllReleases.Remove(release);
+            repo.ApplyPrereleaseFilter(IncludePrereleases);
+            if (_cache is not null) ReleaseCache.Save(_cache);
+            ApplyCountMode();
+            SelectedRepo = repo;
+            SelectedRelease = repo.Releases.FirstOrDefault();
+            Status = $"Deleted release {release.Tag} from {repo.FullName}. The tag {release.Tag} still exists.";
+        }
+        catch (Exception ex)
+        {
+            Status = "Delete failed: " + ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     private async Task FetchAsync()
     {
         var account = Account.Trim();
@@ -213,9 +312,8 @@ public sealed class MainViewModel : ObservableObject
                 await gate.WaitAsync(ct);
                 try
                 {
-                    var releases = await client.GetReleasesAsync(repo.FullName, ct);
-                    if (!IncludePrereleases) releases = releases.Where(x => !x.IsPrerelease).ToList();
-                    repo.Releases = releases;
+                    repo.AllReleases = await client.GetReleasesAsync(repo.FullName, ct);
+                    repo.ApplyPrereleaseFilter(IncludePrereleases);
                     repo.SetInstallersOnly(InstallersOnly);
                 }
                 catch (OperationCanceledException) { throw; }
@@ -229,6 +327,16 @@ public sealed class MainViewModel : ObservableObject
                 }
             });
             await Task.WhenAll(tasks);
+
+            _cache = new CachedFetch
+            {
+                Account = account,
+                FetchedAt = DateTime.Now,
+                Authenticated = client.IsAuthenticated,
+                ForksIncluded = IncludeForks,
+                Repos = [.. _repos],
+            };
+            ReleaseCache.Save(_cache);
 
             ApplyCountMode();
             var errors = _repos.Count(r => r.Error is not null);

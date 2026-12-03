@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -17,6 +17,8 @@ public partial class MainWindow : Window
         DataContext = _vm;
 
         _vm.TokenDiscovered += token => TokenBox.Password = token;
+        _vm.ConfirmDelete = message => MessageBox.Show(this, message, "Delete release",
+            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         _vm.RequestExportPath = () =>
         {
             var dlg = new SaveFileDialog
@@ -40,6 +42,7 @@ public partial class MainWindow : Window
             AccountBox.Focus();
             AccountBox.SelectAll();
             if (args.Contains("--fetch") && _vm.FetchCommand.CanExecute(null)) _vm.FetchCommand.Execute(null);
+            else _vm.TryLoadCache(); // show the last result straight away, without API calls
             await ShowUpdateWhenReadyAsync();
         };
     }
@@ -75,6 +78,30 @@ public partial class MainWindow : Window
     private void Repos_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is FrameworkElement { DataContext: RepoStats repo }) OpenUrl(repo.HtmlUrl);
+    }
+
+    /// <summary>Selects the row under the mouse so the context menu acts on the release that was right-clicked.</summary>
+    private void Releases_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject d && ItemsControl.ContainerFromElement((DataGrid)sender, d) is DataGridRow row)
+            row.IsSelected = true;
+    }
+
+    private void OpenRelease_Click(object sender, RoutedEventArgs e) => OpenUrl(_vm.SelectedRelease?.HtmlUrl);
+
+    private void CopyDeleteCommand_Click(object sender, RoutedEventArgs e) => CopyDeleteCommand(deleteTag: false);
+
+    private void CopyDeleteCommandWithTag_Click(object sender, RoutedEventArgs e) => CopyDeleteCommand(deleteTag: true);
+
+    private void CopyDeleteCommand(bool deleteTag)
+    {
+        if (_vm.SelectedRelease is not { } rel) return;
+        Clipboard.SetText(_vm.GhDeleteCommand(rel, deleteTag));
+    }
+
+    private async void DeleteRelease_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SelectedRelease is { } rel) await _vm.DeleteReleaseAsync(rel);
     }
 
     private void Releases_MouseDoubleClick(object sender, MouseButtonEventArgs e)
