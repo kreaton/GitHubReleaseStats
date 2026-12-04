@@ -1,0 +1,31 @@
+<Window x:Class="GitHubReleaseStats.DeleteReleaseWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Delete release"
+        Icon="Assets/app.ico"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="Segoe UI" FontSize="13">
+    <StackPanel Margin="24,20,24,18" MaxWidth="460">
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7BA;"
+                       FontSize="28" Foreground="#BC4C00" Margin="0,2,16,0" VerticalAlignment="Top"/>
+            <StackPanel>
+                <TextBlock x:Name="HeadingText" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="DetailText" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#57606A"/>
+            </StackPanel>
+        </DockPanel>
+
+        <CheckBox x:Name="KeepTagBox" Margin="44,16,0,0" IsChecked="True">
+            <TextBlock x:Name="KeepTagText" TextWrapping="Wrap"/>
+        </CheckBox>
+
+        <TextBlock Margin="44,12,0,0" Text="This cannot be undone." FontWeight="SemiBold"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="Delete" MinWidth="88" Padding="12,4" Click="Delete_Click"
+                    Background="#CF222E" Foreground="White" BorderBrush="#A40E26"/>
+            <Button Content="Cancel" MinWidth="88" Padding="12,4" Margin="8,0,0,0" IsCancel="True" IsDefault="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

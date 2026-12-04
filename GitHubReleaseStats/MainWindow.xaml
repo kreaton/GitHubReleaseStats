@@ -321,7 +321,7 @@
                                       ToolTip="Adds --cleanup-tag, which also deletes the git tag"/>
                             <Separator/>
                             <MenuItem Header="Delete release on GitHub…" Click="DeleteRelease_Click"
-                                      ToolTip="Deletes the release and its assets (the git tag is kept). Needs a token with write access."/>
+                                      ToolTip="Deletes the release and its assets through the GitHub API, and the git tag too unless you keep it. Needs a token with write access."/>
                         </ContextMenu>
                     </DataGrid.ContextMenu>
                     <DataGrid.Columns>

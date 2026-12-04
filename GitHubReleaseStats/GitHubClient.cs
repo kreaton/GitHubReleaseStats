@@ -155,6 +155,23 @@ public sealed partial class GitHubClient : IDisposable
         using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"repos/{fullName}/releases/{releaseId}"), ct);
     }
 
+    /// <summary>
+    /// Deletes the git tag. Returns false when it did not exist, which is normal for a draft that was never published.
+    /// </summary>
+    public async Task<bool> DeleteTagAsync(string fullName, string tag, CancellationToken ct)
+    {
+        var refPath = string.Join("/", tag.Split('/').Select(Uri.EscapeDataString));
+        try
+        {
+            using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"repos/{fullName}/git/refs/tags/{refPath}"), ct);
+            return true;
+        }
+        catch (GitHubApiException ex) when (ex.Status is HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity)
+        {
+            return false;
+        }
+    }
+
     private async IAsyncEnumerable<JsonElement> GetPagedAsync(
         string url, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {

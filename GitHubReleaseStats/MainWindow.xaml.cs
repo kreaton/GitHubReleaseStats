@@ -17,8 +17,13 @@ public partial class MainWindow : Window
         DataContext = _vm;
 
         _vm.TokenDiscovered += token => TokenBox.Password = token;
-        _vm.ConfirmDelete = message => MessageBox.Show(this, message, "Delete release",
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        _vm.ConfirmDelete = (repo, release) =>
+        {
+            var dlg = new DeleteReleaseWindow(repo.FullName, release) { Owner = this };
+            return dlg.ShowDialog() == true ? dlg.KeepTag : null;
+        };
+        _vm.ShowError = (title, message) =>
+            MessageBox.Show(this, message, title, MessageBoxButton.OK, MessageBoxImage.Error);
         _vm.RequestExportPath = () =>
         {
             var dlg = new SaveFileDialog

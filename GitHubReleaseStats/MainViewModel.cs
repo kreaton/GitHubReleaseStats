@@ -77,8 +77,11 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Raised when the token is discovered so the view can update its PasswordBox.</summary>
     public event Action<string>? TokenDiscovered;
 
-    /// <summary>Set by the view: asks the user to confirm a delete (message) and returns true to go ahead.</summary>
-    public Func<string, bool>? ConfirmDelete { get; set; }
+    /// <summary>Set by the view: confirms deleting a release. Returns null to cancel, otherwise whether to keep the git tag.</summary>
+    public Func<RepoStats, ReleaseStats, bool?>? ConfirmDelete { get; set; }
+
+    /// <summary>Set by the view: shows an error in a message box (title, message).</summary>
+    public Action<string, string>? ShowError { get; set; }
 
     /// <summary>Set by the view: shows a save dialog and returns the chosen path (or null).</summary>
     public Func<string?>? RequestExportPath { get; set; }
@@ -243,20 +246,21 @@ public sealed class MainViewModel : ObservableObject
             : $"gh release delete \"{release.Tag}\" --repo {repo} --yes" + (deleteTag ? " --cleanup-tag" : "");
     }
 
-    /// <summary>Deletes the release on GitHub (its git tag is kept), then drops it here and from the cache.</summary>
+    /// <summary>
+    /// Deletes the release through the GitHub REST API (not the gh CLI), and its git tag unless the user keeps it,
+    /// then drops it here and from the cache. Problems are shown in a message box.
+    /// </summary>
     public async Task DeleteReleaseAsync(ReleaseStats release)
     {
         if (RepoOf(release) is not { } repo) return;
         if (string.IsNullOrWhiteSpace(Token))
         {
-            Status = "Deleting a release needs a token with write access. Press \"Use gh / env token\" first.";
+            ShowError?.Invoke("No token",
+                "Deleting a release needs a GitHub token with write access to the repository.\n\n" +
+                "Press \"Use gh / env token\", or paste a token into the Token box, and try again.");
             return;
         }
-        if (ConfirmDelete?.Invoke(
-                $"Delete the release {release.DisplayName} from {repo.FullName} on GitHub?\n\n" +
-                $"Its {release.AssetCount} asset(s) and {release.AllDownloads:N0} recorded downloads go with it. " +
-                "The git tag is kept. This cannot be undone.") != true)
-            return;
+        if (ConfirmDelete?.Invoke(repo, release) is not { } keepTag) return;
 
         IsBusy = true;
         try
@@ -264,17 +268,38 @@ public sealed class MainViewModel : ObservableObject
             using var client = new GitHubClient(Token);
             await client.DeleteReleaseAsync(repo.FullName, release.Id, CancellationToken.None);
 
+            string tagNote = $" The tag {release.Tag} was kept.";
+            string? tagError = null;
+            if (!keepTag && release.Tag != "(untagged)")
+            {
+                try
+                {
+                    tagNote = await client.DeleteTagAsync(repo.FullName, release.Tag, CancellationToken.None)
+                        ? $" The tag {release.Tag} was deleted too."
+                        : $" There was no tag {release.Tag} to delete.";
+                }
+                catch (Exception ex)
+                {
+                    tagNote = $" The tag {release.Tag} could not be deleted.";
+                    tagError = ex.Message;
+                }
+            }
+
             repo.AllReleases.Remove(release);
             repo.ApplyPrereleaseFilter(IncludePrereleases);
             if (_cache is not null) ReleaseCache.Save(_cache);
             ApplyCountMode();
             SelectedRepo = repo;
             SelectedRelease = repo.Releases.FirstOrDefault();
-            Status = $"Deleted release {release.Tag} from {repo.FullName}. The tag {release.Tag} still exists.";
+            Status = $"Deleted release {release.Tag} from {repo.FullName}." + tagNote;
+            if (tagError is not null)
+                ShowError?.Invoke("Tag not deleted",
+                    $"The release {release.Tag} was deleted, but its git tag could not be:\n\n{tagError}");
         }
         catch (Exception ex)
         {
-            Status = "Delete failed: " + ex.Message;
+            Status = "Delete failed.";
+            ShowError?.Invoke("Delete failed", $"The release {release.Tag} in {repo.FullName} was not deleted:\n\n{ex.Message}");
         }
         finally
         {

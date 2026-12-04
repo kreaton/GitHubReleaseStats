@@ -33,7 +33,7 @@ It's built with WPF on .NET 10 and talks directly to the GitHub REST API. Nothin
 | **Private repositories** | Included when the token belongs to the account you look up; untick **Include private** to hide them, e.g. for a screenshot |
 | **About** | The ⓘ button shows the version, license and links, and checks for updates |
 | **Rate limit** | Remaining GitHub API requests shown in the status bar. Results are cached in `%LocalAppData%\GitHubReleaseStats\cache` until you press **Refresh** |
-| **Delete releases** | Right-click a release to delete it on GitHub (the git tag is kept; needs a token with write access), or to copy the matching `gh release delete` command |
+| **Delete releases** | Right-click a release to delete it on GitHub through the REST API, choosing whether to keep its git tag (needs a token with write access), or to copy the matching `gh release delete` command |
 | **Automatic updates** | Checks for a new version at start, downloads it in the background and installs it when you close the app (or click **Restart now**) |
 
 ## Install
