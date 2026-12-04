@@ -76,6 +76,10 @@ Every push to `main` runs [`BuildRelease.ps1`](GitHubReleaseStats/BuildRelease.p
 - [RamiAwar/gh-release-stats](https://github.com/RamiAwar/gh-release-stats)
 - [tooomm/github-release-stats](https://github.com/tooomm/github-release-stats)
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each release. It is rebuilt from the commit history after every release (`.github/workflows/changelog.yml`).
+
 ## License
 
 [MIT](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for third-party components.
