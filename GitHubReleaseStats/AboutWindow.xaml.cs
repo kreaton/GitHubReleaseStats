@@ -2,15 +2,11 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
-using Velopack;
-using Velopack.Sources;
 
 namespace GitHubReleaseStats;
 
 public partial class AboutWindow : Window
 {
-    private readonly UpdateManager _updateManager = new(new GithubSource(Program.RepoUrl, accessToken: null, prerelease: false));
-
     public AboutWindow()
     {
         InitializeComponent();
@@ -20,7 +16,7 @@ public partial class AboutWindow : Window
             BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         AppIcon.Source = decoder.Frames.MaxBy(f => f.PixelWidth);
 
-        VersionText.Text = $"Version {BackgroundUpdate.CurrentVersion}" + (_updateManager.IsInstalled ? "" : " (development build)");
+        VersionText.Text = $"Version {Updater.CurrentVersion}" + (Updater.IsAvailable ? "" : " (development build)");
         RepoLink.NavigateUri = new Uri(Program.RepoUrl);
         RepoLinkText.Text = Program.RepoUrl.Replace("https://", "");
     }
@@ -34,32 +30,37 @@ public partial class AboutWindow : Window
     private async void OnCheckForUpdates(object sender, RoutedEventArgs e)
     {
         const string caption = "Check for updates";
-        if (!_updateManager.IsInstalled)
+        if (!Updater.IsAvailable)
         {
             MessageBox.Show(this, "Updates are only available in the installed app.", caption, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
+        // This window can be closed while it waits for GitHub, so it holds on to the main window.
+        Window mainWindow = Owner;
         UpdateButton.IsEnabled = false;
         UpdateButton.Content = "Checking…";
         try
         {
-            var newVersion = await _updateManager.CheckForUpdatesAsync();
-            if (newVersion is null)
+            if (await Updater.DownloadLatestAsync() is not { } update)
             {
-                MessageBox.Show(this, $"You have the latest version ({BackgroundUpdate.CurrentVersion}).", caption, MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, $"You have the latest version ({Updater.CurrentVersion}).", caption, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (Updater.IsAnotherCopyRunning())
+            {
+                MessageBox.Show(this,
+                    $"Version {update.Version} is ready. It installs when you close all open copies of the app.",
+                    caption, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var confirm = MessageBox.Show(this,
-                $"Version {newVersion.TargetFullRelease.Version} is available. Download and install it now? The app restarts when it's done.",
+                $"Version {update.Version} is ready. Do you want to restart the app and install it now?\n\nIf you choose No, it installs when you close the app.",
                 caption, MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes)
-                return;
-
-            UpdateButton.Content = "Downloading…";
-            await _updateManager.DownloadUpdatesAsync(newVersion);
-            _updateManager.ApplyUpdatesAndRestart(newVersion);
+            if (confirm == MessageBoxResult.Yes)
+                Updater.CloseAndInstall(mainWindow);
         }
         catch (Exception ex)
         {

@@ -40,7 +40,7 @@ public partial class MainWindow : Window
         if (account is not null) _vm.Account = account;
         if (args.Contains("--gh-token")) _vm.DetectTokenCommand.Execute(null);
 
-        Title = $"GitHub Release Stats {BackgroundUpdate.CurrentVersion}";
+        Title = $"GitHub Release Stats {Updater.CurrentVersion}";
 
         Loaded += async (_, _) =>
         {
@@ -55,16 +55,32 @@ public partial class MainWindow : Window
     /// <summary>When the background update has downloaded, tells the user it installs on close and offers a restart.</summary>
     private async Task ShowUpdateWhenReadyAsync()
     {
-        if (BackgroundUpdate.Download is not { } download) return;
-        var update = await download;
-        if (update is null) return;
-        UpdateText.Text = $"Version {update.TargetFullRelease.Version} is ready and installs when you close the app. ";
+        try
+        {
+            if (await Updater.DownloadLatestAsync() is not { } update) return;
+            ShowUpdateReady(update.Version.ToString());
+        }
+        catch (Exception)
+        {
+            // Offline or GitHub unreachable: the next start tries again
+        }
+    }
+
+    private void ShowUpdateReady(string version)
+    {
+        UpdateText.Text = $"Version {version} is ready and installs when you close the app. ";
         UpdateNotice.Visibility = Visibility.Visible;
     }
 
     private void About_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
 
-    private void RestartNow_Click(object sender, RoutedEventArgs e) => BackgroundUpdate.RestartNow();
+    private void RestartNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (Updater.IsAnotherCopyRunning())
+            MessageBox.Show(this, "The update installs when you close all open copies of the app.", "Update ready", MessageBoxButton.OK, MessageBoxImage.Information);
+        else
+            Updater.CloseAndInstall(this);
+    }
 
     private void TokenBox_PasswordChanged(object sender, RoutedEventArgs e) => _vm.Token = TokenBox.Password;
 
