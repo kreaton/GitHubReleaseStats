@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="GitHubReleaseStats/GitHubReleaseStats.csproj" />
+  <Project Path="GitHubReleaseStats.Tests/GitHubReleaseStats.Tests.csproj" />
 </Solution>

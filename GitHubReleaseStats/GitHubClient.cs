@@ -23,9 +23,11 @@ public sealed partial class GitHubClient : IDisposable
     public event Action<RateLimitInfo>? RateLimitChanged;
     public bool IsAuthenticated { get; }
 
-    public GitHubClient(string? token)
+    public GitHubClient(string? token) : this(token, new HttpClientHandler()) { }
+
+    internal GitHubClient(string? token, HttpMessageHandler handler)
     {
-        _http = new HttpClient { BaseAddress = new Uri("https://api.github.com/") };
+        _http = new HttpClient(handler) { BaseAddress = new Uri("https://api.github.com/") };
         _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GitHubReleaseStats", "1.0"));
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         _http.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");

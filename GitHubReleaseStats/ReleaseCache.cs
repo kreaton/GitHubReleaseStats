@@ -20,7 +20,7 @@ public sealed class CachedFetch
 
 public static class ReleaseCache
 {
-    private static readonly string Folder = Path.Combine(
+    internal static string Folder { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GitHubReleaseStats", "cache");
 
     private static readonly JsonSerializerOptions Options = new()

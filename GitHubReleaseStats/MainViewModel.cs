@@ -40,7 +40,7 @@ public sealed class RelayCommand(Func<object?, Task> execute, Func<bool>? canExe
 
 public sealed class MainViewModel : ObservableObject
 {
-    private static readonly string SettingsPath = Path.Combine(
+    internal static string SettingsPath { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GitHubReleaseStats", "settings.json");
 
     private readonly ObservableCollection<RepoStats> _repos = [];
